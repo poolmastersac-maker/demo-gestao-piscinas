@@ -329,6 +329,22 @@ tr:hover td{background:rgba(33,150,243,0.04);}
 .pedido-check-label.pago-ativo{border-color:#7C3AED;background:rgba(124,58,237,0.08);color:#7C3AED;}
 .pedido-check-label input[type=checkbox]{accent-color:var(--green);width:14px;height:14px;cursor:pointer;}
 .pedido-check-label.pago-ativo input[type=checkbox]{accent-color:#7C3AED;}
+.pedido-checks{flex-wrap:wrap;gap:8px 12px;}
+.pedido-check-label.aprovado-ativo{border-color:#2563EB;background:rgba(37,99,235,0.08);color:#2563EB;}
+.pedido-check-label.aprovado-ativo input[type=checkbox]{accent-color:#2563EB;}
+.chip-aprovado{display:none;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:0.72rem;font-weight:700;background:rgba(37,99,235,0.12);color:#2563EB;margin-right:6px;}
+.chip-aprovado.on{display:inline-flex;}
+.dv-grupo{display:flex;flex-wrap:wrap;gap:6px;}
+.dv-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border:1.5px solid var(--border);border-radius:20px;background:white;font-size:0.8rem;font-weight:600;cursor:pointer;user-select:none;}
+.dv-chip input{accent-color:var(--accent);width:14px;height:14px;cursor:pointer;}
+.dv-chip:has(input:checked){border-color:var(--accent);background:rgba(33,150,243,0.1);color:var(--accent2);}
+.chip-visita{font-size:0.72rem;font-weight:700;color:#0E7490;background:rgba(14,116,144,0.1);padding:2px 9px;border-radius:20px;margin-left:4px;white-space:nowrap;}
+.visitas-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:16px;}
+.visitas-topo{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.visitas-titulo{font-weight:800;font-size:0.95rem;}
+.visita-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--border);}
+.visita-item:first-of-type{border-top:none;}
+@media(max-width:600px){.lista-header .search-wrap{max-width:none!important;flex:1 1 100%;order:5;}.lista-header .search-wrap input{font-size:0.9rem!important;padding:9px 12px 9px 34px!important;}}
 .pedido-status{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:0.72rem;font-weight:700;}
 .pedido-status-pendente{background:rgba(217,119,6,0.1);color:var(--yellow);}
 .pedido-status-enviado{background:rgba(5,150,105,0.1);color:var(--green);}
@@ -790,6 +806,10 @@ img,canvas,svg{max-width:100%;}
           </select>
         </div>
         <div class="form-group"><label class="form-label">👤 Titular do pagamento <span style="color:var(--muted);font-size:0.75rem;">(se o pagamento vier de outra pessoa ou empresa)</span></label><input type="text" class="form-input" id="fPagador" placeholder="Ex.: Maria Lucia Andersen  •  vários: separe com ;"></div>
+        <div class="form-group"><label class="form-label">📅 Dias de visita</label>
+          <div class="dv-grupo" id="fDiasVisita">
+            <label class="dv-chip"><input type="checkbox" value="1">Seg</label><label class="dv-chip"><input type="checkbox" value="2">Ter</label><label class="dv-chip"><input type="checkbox" value="3">Qua</label><label class="dv-chip"><input type="checkbox" value="4">Qui</label><label class="dv-chip"><input type="checkbox" value="5">Sex</label><label class="dv-chip"><input type="checkbox" value="6">Sáb</label><label class="dv-chip"><input type="checkbox" value="0">Dom</label>
+          </div></div>
         <div class="form-actions">
           <button class="btn btn-ghost btn-sm" onclick="limparForm()">Cancelar</button>
           <button class="btn btn-primary btn-sm" onclick="saveClient()">💾 Salvar</button>
@@ -808,6 +828,11 @@ img,canvas,svg{max-width:100%;}
              <option value="vencimento">📅 Vencimento</option>
              <option value="valor">💰 Valor</option>
            </select>
+           <select id="filtroDiaVisita" style="font-size:0.78rem;padding:4px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;" onchange="renderLista()" title="Filtrar por dia de visita">
+             <option value="">📅 Todos os dias</option>
+             <option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option><option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option><option value="0">Domingo</option>
+             <option value="sem">Sem dia de visita</option>
+           </select>
         </div>
         <div id="listaBody"></div>
       </div>
@@ -824,6 +849,7 @@ img,canvas,svg{max-width:100%;}
         <div class="painel-info-row"><span class="painel-info-label">Status</span><span id="painelStatus">—</span></div>
         <div class="painel-info-row"><span class="painel-info-label">Técnico</span><span class="painel-info-value" id="painelTecnico">—</span></div>
         <div class="painel-info-row"><span class="painel-info-label">Localização</span><span class="painel-info-value" id="painelEnd" style="font-size:0.76rem;text-align:right;max-width:150px;">—</span></div>
+        <div class="painel-info-row"><span class="painel-info-label">📅 Dias de visita</span><span class="painel-info-value" id="painelVisita" style="font-size:0.76rem;text-align:right;max-width:170px;">—</span></div>
         <div class="painel-info-row"><span class="painel-info-label">💰 Conta PIX</span><span class="painel-info-value" id="painelContaPix" style="font-size: 0.76rem; text-align: right;">Banco B</span></div>
         <div class="painel-info-row"><span class="painel-info-label">👤 Titular do pagamento</span><span class="painel-info-value" id="painelPagador" style="font-size:0.76rem;text-align:right;max-width:170px;">—</span></div>
         <div class="painel-acoes">
@@ -966,6 +992,11 @@ img,canvas,svg{max-width:100%;}
       <button class="sub-tab" id="subTabVendas" onclick="trocarSubTabPedidos('vendas')" style="display:none;">✅ Vendas Concluídas</button>
       <button class="sub-tab" id="subTabRelPed" onclick="trocarSubTabPedidos('relatorios')" style="display:none;">📊 Relatórios</button>
       <select id="filtroPedidoTecnico" onchange="renderPedidos()" style="padding: 5px 10px; border-radius: 8px; border: 1.5px solid var(--border); font-size: 0.82rem; color: var(--text); background: white; cursor: pointer; display: block;"><option value="">👤 Todos os técnicos</option></select>
+      <select id="filtroPedidoDiaVisita" onchange="renderPedidos()" title="Pedidos dos clientes com visita neste dia" style="padding: 5px 10px; border-radius: 8px; border: 1.5px solid var(--border); font-size: 0.82rem; color: var(--text); background: white; cursor: pointer;">
+        <option value="">📅 Todos os dias de visita</option>
+        <option value="1">📅 Visita: Segunda</option><option value="2">📅 Visita: Terça</option><option value="3">📅 Visita: Quarta</option><option value="4">📅 Visita: Quinta</option><option value="5">📅 Visita: Sexta</option><option value="6">📅 Visita: Sábado</option><option value="0">📅 Visita: Domingo</option>
+        <option value="sem">📅 Cliente sem dia de visita</option>
+      </select>
     </div>
     <button class="btn btn-green btn-sm" id="btnEnviarTodosWpp" onclick="enviarTodosPedidos()">📲 Enviar Todos por WhatsApp</button>
     <button class="btn btn-sm" style="background:var(--surface2);border:1px solid var(--border);color:var(--accent2);" onclick="atualizarPedidosFirebase()" title="Buscar pedidos atualizados">🔄 Atualizar</button>
@@ -977,6 +1008,7 @@ img,canvas,svg{max-width:100%;}
 
 <!-- NECESSIDADES -->
 <div class="page" id="page-necessidades">
+  <div id="visitasDoDia"></div>
   <div class="toolbar">
     <div class="search-wrap"><span class="search-icon">🔍</span><input type="text" id="searchNec" placeholder="Buscar..." oninput="renderNecessidades()"></div>
     <button class="btn btn-primary btn-sm" onclick="abrirModalNecessidade(null)">➕ Nova Necessidade</button>
@@ -1700,7 +1732,7 @@ João Silva | 300" style="resize:vertical;font-family:monospace;font-size:0.82re
 <script>
 // ===== VERSÃO DE DEMONSTRAÇÃO: dados fictícios =====
 // Gerados na primeira abertura (relativos à data de hoje) e guardados só neste navegador.
-const DEMO_VERSAO_DADOS = '2';
+const DEMO_VERSAO_DADOS = '3';
 function EMPRESA() { try { return localStorage.getItem('demodp_empresa_nome') || 'Nome da Empresa'; } catch(e) { return 'Nome da Empresa'; } }
 function ASSINATURA() { try { return localStorage.getItem('demodp_empresa_assinatura') || 'Seu Nome'; } catch(e) { return 'Seu Nome'; } }
 (function semearDemo() {
@@ -1722,6 +1754,7 @@ function ASSINATURA() { try { return localStorage.getItem('demodp_empresa_assina
     status: 'pendente', endereco: pick(BAIRROS), tecnico: TECS[i % 2], tipoPag: rnd() < 0.25 ? 'retro' : 'atual',
     contaPix: pick(CONTAS), pagador: '', clienteDesde: iso(new Date(hoje.getFullYear() - 1, Math.floor(rnd() * 12), 1 + Math.floor(rnd() * 27)))
   }));
+  clientes.forEach((c, i) => { const d1 = 1 + (Math.floor(i / 2) % 6); c.diasVisita = i >= 10 ? [d1, d1 === 6 ? 3 : d1 + 3 > 6 ? d1 - 3 : d1 + 3] : [d1]; });
   clientes[7].status = 'suspenso';
   clientes[3].pagador = 'Ramos Engenharia Ltda'; clientes[9].pagador = 'Carlos Alves';
   const historico = [];
@@ -1764,7 +1797,7 @@ function ASSINATURA() { try { return localStorage.getItem('demodp_empresa_assina
   const C = i => clientes[i];
   const pedidos = [
     { id: baseId + 501, data: diasAtras(6), status: 'enviado', consolidado: true, dataConsolidado: diasAtras(6, 18), tecnico: 'Carlos', clienteId: C(0).id, itens: [item(9101, 1, C(0)), item(9103, 2, C(0))], entregue: false, pago: false },
-    { id: baseId + 502, data: diasAtras(4), status: 'pendente', consolidado: true, dataConsolidado: diasAtras(4, 18), tecnico: 'Rafael', clienteId: C(5).id, itens: [item(9104, 2, C(5)), item(9102, 1, C(5))], entregue: false, pago: false },
+    { id: baseId + 502, data: diasAtras(4), status: 'pendente', consolidado: true, dataConsolidado: diasAtras(4, 18), tecnico: 'Rafael', clienteId: C(5).id, itens: [item(9104, 2, C(5)), item(9102, 1, C(5))], entregue: false, pago: false, aprovado: true, dataAprovacao: diasAtras(3) },
     { id: baseId + 503, data: diasAtras(3), status: 'pendente', consolidado: true, dataConsolidado: diasAtras(3, 18), tecnico: 'Carlos', clienteId: C(10).id, itens: [item(9101, 3, C(10)), item(9106, 4, C(10)), item(9107, 2, C(10))], entregue: true, pago: false },
     { id: baseId + 504, data: diasAtras(1), status: 'pendente', consolidado: false, tecnico: 'Rafael', clienteId: C(11).id, itens: [item(9105, 1, C(11))], entregue: false, pago: false },
     { id: baseId + 505, data: diasAtras(0), status: 'pendente', consolidado: false, tecnico: 'Carlos', clienteId: C(4).id, itens: [item(9108, 1, C(4)), item(9102, 2, C(4))], entregue: false, pago: false }
@@ -2938,12 +2971,24 @@ function preencherSelectTecnicos() {
     tecs.map(t => `<option value="${t}">${t}</option>`).join('');
   if (atual) sel.value = atual;
 }
+// ===== DIAS DE VISITA =====
+const DIAS_SEMANA_CURTO = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const DIAS_SEMANA_LONGO = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const ORDEM_DIAS = [1,2,3,4,5,6,0];
+function diasVisitaDe(c) { return Array.isArray(c?.diasVisita) ? c.diasVisita.map(Number).filter(d => d >= 0 && d <= 6) : []; }
+function textoDiasVisita(c) { const d = diasVisitaDe(c); return d.length ? ORDEM_DIAS.filter(x => d.includes(x)).map(x => DIAS_SEMANA_CURTO[x]).join(', ') : ''; }
+function lerDiasVisitaForm() { return [...document.querySelectorAll('#fDiasVisita input:checked')].map(i => Number(i.value)); }
+function preencherDiasVisitaForm(dias) { const set = new Set((dias || []).map(Number)); document.querySelectorAll('#fDiasVisita input').forEach(i => { i.checked = set.has(Number(i.value)); }); }
+
 function renderLista() {
   const busca = (document.getElementById('searchClientes')?.value||'').toLowerCase();
+  const fDia = document.getElementById('filtroDiaVisita')?.value ?? '';
   const isTecnico = usuarioLogado?.perfil === 'tecnico';
   const vinculo = usuarioLogado?.tecnicoVinculo || '';
   const listaFiltrada2 = clientes.filter(c => {
     if (isTecnico) { if (!vinculo || c.tecnico !== vinculo) return false; }
+    if (fDia === 'sem' && diasVisitaDe(c).length) return false;
+    if (fDia !== '' && fDia !== 'sem' && !diasVisitaDe(c).includes(Number(fDia))) return false;
     return c.nome.toLowerCase().includes(busca)||(c.tel||'').includes(busca)||(c.pagador||'').toLowerCase().includes(busca);
   });
   const lista = ordenarClientes(listaFiltrada2, _ordemClientes);
@@ -2954,7 +2999,7 @@ function renderLista() {
     const retro = c.tipoPag==='retro'?'<span class="tag-retro">↩</span>':'';
     const semConta = !c.contaPix ? '<span class="tag-sem-conta" title="Conta de recebimento não definida">💰?</span>' : '';
     return `<div class="cliente-item ${sel?'selected':''}" onclick="selecionarCliente(${c.id})" ondblclick="selecionarClienteEScroll(${c.id})">
-      <div class="ci-info"><span class="ci-nome">${c.nome} ${retro}${semConta}</span><span class="ci-sub">${c.endereco||''} · Dia ${c.dia} · R$ ${Number(c.valor).toFixed(2)}</span></div>
+      <div class="ci-info"><span class="ci-nome">${c.nome} ${retro}${semConta}</span><span class="ci-sub">${c.endereco||''} · Dia ${c.dia} · R$ ${Number(c.valor).toFixed(2)}${textoDiasVisita(c) ? ' · 📅 ' + textoDiasVisita(c) : ''}</span></div>
       <div class="ci-right">${badgeHTML(calcularStatus(c))}<span class="chevron">›</span></div>
     </div>`;
   }).join('');
@@ -2988,6 +3033,8 @@ function selecionarCliente(id) {
       elContaPix.style.color = 'var(--red)';
     }
   }
+  const elVisita = document.getElementById('painelVisita');
+  if (elVisita) elVisita.textContent = textoDiasVisita(c) || '—';
   const elPagador = document.getElementById('painelPagador');
   if (elPagador) elPagador.textContent = (c.pagador || '').trim() || 'o próprio cliente';
   document.getElementById('btnPagarLabel').textContent = status==='pago'?'Desfazer pagamento':'Marcar como pago';
@@ -3009,6 +3056,7 @@ function editarClienteSelecionado() {
   document.getElementById('fContaPix').value=c.contaPix||'';
   document.getElementById('fPagador').value=c.pagador||'';
   document.getElementById('fClienteDesde').value=c.clienteDesde||'';
+  preencherDiasVisitaForm(diasVisitaDe(c));
   document.getElementById('formTitulo').textContent='Editar Cliente'; document.getElementById('formIcon').textContent='✏️';
   document.getElementById('cliFormCard').classList.remove('recolhido');
   document.querySelector('.form-card').scrollIntoView({behavior:'smooth'}); navegarPara('clientes');
@@ -3078,6 +3126,7 @@ function saveClient() {
   const contaPix = document.getElementById('fContaPix').value;
   const pagador = document.getElementById('fPagador').value.trim().replace(/\s+/g, ' ');
   const clienteDesde = document.getElementById('fClienteDesde').value; // 'YYYY-MM-DD' ou ''
+  const diasVisita = lerDiasVisitaForm();
   // Validação: nome obrigatório, dia e valor devem ser números válidos.
   // Aceita valor 0 (ex: cliente cortesia) — não usar !valor, pois 0 é falsy.
   if (!nome) { showToast('⚠ Preencha o nome do cliente','error'); return; }
@@ -3089,10 +3138,10 @@ function saveClient() {
   let alterado = null;
   if (editId) {
     const idx = clientes.findIndex(c=>c.id===Number(editId));
-    if (idx>=0) { clientes[idx]={...clientes[idx],nome,tel,dia,valor,status,endereco,tipoPag,tecnico,contaPix,clienteDesde,pagador}; alterado = clientes[idx]; showToast('✓ Cliente atualizado!','success'); }
+    if (idx>=0) { clientes[idx]={...clientes[idx],nome,tel,dia,valor,status,endereco,tipoPag,tecnico,contaPix,clienteDesde,pagador,diasVisita}; alterado = clientes[idx]; showToast('✓ Cliente atualizado!','success'); }
   } else {
     const novoId = gerarId();
-    alterado = {id:novoId,nome,tel,dia,valor,status,endereco,tipoPag,tecnico,contaPix,clienteDesde,pagador};
+    alterado = {id:novoId,nome,tel,dia,valor,status,endereco,tipoPag,tecnico,contaPix,clienteDesde,pagador,diasVisita};
     clientes.push(alterado); showToast('✓ Cliente cadastrado!','success');
   }
   salvar(); limparForm(); renderLista(); renderDashboard();
@@ -3105,6 +3154,7 @@ function limparForm() {
   document.getElementById('fTecnico').value='';
   document.getElementById('fContaPix').value='';
   document.getElementById('fPagador').value='';
+  preencherDiasVisitaForm([]);
   document.getElementById('formTitulo').textContent='Novo Cliente'; document.getElementById('formIcon').textContent='➕';
   const fc=document.getElementById('cliFormCard'); if (fc) fc.classList.add('recolhido');
 }
@@ -4964,6 +5014,8 @@ function trocarSubTabPedidos(aba) {
   // filtro de técnico não aparece na aba vendas (tem filtros próprios)
   const filtroTec = document.getElementById('filtroPedidoTecnico');
   if (filtroTec && (aba === 'vendas' || aba === 'relatorios')) filtroTec.style.display = 'none';
+  const filtroDia = document.getElementById('filtroPedidoDiaVisita');
+  if (filtroDia) filtroDia.style.display = (aba === 'vendas' || aba === 'relatorios') ? 'none' : '';
   renderPedidos();
 }
 
@@ -5171,14 +5223,27 @@ function renderPedidos() {
       if (seletor) seletor.style.display = 'none';
       pedidosFiltrados = pedidos.filter(ped => !ped.consolidado);
     }
+    // Filtro por dia de visita do cliente (o que separar para aquele dia)
+    const selDia = document.getElementById('filtroPedidoDiaVisita');
+    if (selDia) selDia.style.display = '';
+    const fDiaPed = selDia?.value ?? '';
+    if (fDiaPed !== '') {
+      pedidosFiltrados = pedidosFiltrados.filter(ped => {
+        const dias = diasVisitaDe(clienteDoPedido(ped));
+        return fDiaPed === 'sem' ? !dias.length : dias.includes(Number(fDiaPed));
+      });
+    }
   }
 
   if (!pedidosFiltrados.length) {
     let msg;
+    const fDiaVazio = !isTecnico ? (document.getElementById('filtroPedidoDiaVisita')?.value ?? '') : '';
     if (isTecnico) {
       msg = _subTabAtiva === 'enviados' ? 'Nenhum pedido enviado nos últimos 15 dias' : 'Nenhum pedido pendente';
     } else {
       msg = _subTabAtiva === 'todos' ? 'Nenhum pedido consolidado' : 'Nenhum pedido aberto';
+      if (fDiaVazio === 'sem') msg += ' de cliente sem dia de visita';
+      else if (fDiaVazio !== '') { const dN = Number(fDiaVazio); msg += ' de cliente com visita ' + (dN === 0 || dN === 6 ? 'no ' : 'na ') + DIAS_SEMANA_LONGO[dN].toLowerCase(); }
     }
     container.innerHTML = `<div class="empty"><div class="empty-icon">📋</div><div>${msg}</div></div>`;
     return;
@@ -5212,9 +5277,11 @@ function renderPedidos() {
       const primeiroItem = ped.itens.find(i => i.cliente && i.cliente !== '—');
       return primeiroItem?.cliente || null;
     })();
-    const clienteLabel = clienteNome
+    const cliPed = ped.clienteId ? clientes.find(x => x.id === Number(ped.clienteId)) : clientes.find(x => x.nome === clienteNome);
+    const visitaPed = textoDiasVisita(cliPed);
+    const clienteLabel = (clienteNome
       ? `<span style="font-size:0.8rem;font-weight:700;color:var(--accent2);background:rgba(33,150,243,0.1);padding:2px 10px;border-radius:20px;margin-left:8px;">🏠 ${clienteNome}</span>`
-      : '';
+      : '') + (visitaPed ? `<span class="chip-visita" title="Dias de visita do cliente">📅 Visita: ${visitaPed}</span>` : '');
 
     // Botão WhatsApp só para gestor no consolidado
     const btnWpp = !isTecnico && _subTabAtiva === 'todos'
@@ -5228,7 +5295,7 @@ function renderPedidos() {
           <div class="pedido-titulo" style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;">Pedido #${String(ped.id).slice(-6)} ${tecLabel}${clienteLabel}</div>
           <div class="pedido-data">${dataStr} · ${ped.itens.length} produto(s)</div>
         </div>
-        <span class="pedido-status ${statusClass}">${statusLabel}</span>
+        <span style="display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:4px;"><span class="chip-aprovado ${ped.aprovado ? 'on' : ''}" id="chip-aprovado-${ped.id}">👍 Aprovado</span><span class="pedido-status ${statusClass}">${statusLabel}</span></span>
       </div>
       <div class="pedido-body">
         ${ped.itens.filter(item => item.produto && item.produto !== '—').map(item => `
@@ -5252,6 +5319,10 @@ function renderPedidos() {
       </div>
       <div class="pedido-footer">
         ${isTecnico ? '' : `<div class="pedido-checks">
+          <label class="pedido-check-label ${ped.aprovado ? 'aprovado-ativo' : ''}" id="label-aprovado-${ped.id}" title="O cliente aprovou o orçamento — pode separar os produtos">
+            <input type="checkbox" ${ped.aprovado ? 'checked' : ''} onchange="togglePedidoAprovado(${ped.id}, this)">
+            👍 Aprovado
+          </label>
           <label class="pedido-check-label ${ped.entregue ? 'entregue-ativo' : ''}" id="label-entregue-${ped.id}" title="Marcar como entregue — baixa o estoque automaticamente">
             <input type="checkbox" ${ped.entregue ? 'checked' : ''} onchange="togglePedidoEntregue(${ped.id}, this)">
             ✅ Entregue
@@ -5353,6 +5424,22 @@ function togglePedidoPago(id, checkbox) {
   showToast(ped.pago ? '💜 Pedido marcado como pago!' : 'Pagamento desmarcado.', ped.pago ? 'success' : 'info');
   // Se entregue E pago, converter em venda concluída
   verificarVendaConcluida(ped);
+}
+
+// Cliente aprovou o orçamento: marca para separar os produtos (não mexe em estoque nem pagamento)
+function togglePedidoAprovado(id, checkbox) {
+  const ped = pedidos.find(x => x.id === id);
+  if (!ped) return;
+  ped.aprovado = checkbox.checked;
+  if (ped.aprovado) ped.dataAprovacao = new Date().toISOString(); else delete ped.dataAprovacao;
+  salvarPedidos();
+  if (window.fbSetDoc) window.fbSetDoc('pedidos', String(ped.id), ped);
+  else fbSync();
+  const label = document.getElementById('label-aprovado-' + id);
+  if (label) label.classList.toggle('aprovado-ativo', ped.aprovado);
+  const chip = document.getElementById('chip-aprovado-' + id);
+  if (chip) chip.classList.toggle('on', ped.aprovado);
+  showToast(ped.aprovado ? '👍 Pedido aprovado pelo cliente — pode separar!' : 'Aprovação desmarcada.', ped.aprovado ? 'success' : 'info');
 }
 
 // ============================================================
@@ -5888,7 +5975,37 @@ async function confirmarExclusaoPedido() {
 }
 
 // NECESSIDADES
+// Roteiro do técnico: clientes dele com visita no dia escolhido (padrão: hoje)
+let _diaVisitaTec = null;
+function clienteDoPedido(ped) {
+  if (!ped) return null;
+  if (ped.clienteId) { const c = clientes.find(x => x.id === Number(ped.clienteId)); if (c) return c; }
+  const nome = (ped.itens || []).find(i => i.cliente && i.cliente !== '—')?.cliente;
+  return nome ? clientes.find(x => x.nome === nome) || null : null;
+}
+function renderVisitasDoDia() {
+  const el = document.getElementById('visitasDoDia'); if (!el) return;
+  const isTecnico = usuarioLogado?.perfil === 'tecnico';
+  if (!isTecnico) { el.innerHTML = ''; return; }
+  const vinculo = usuarioLogado?.tecnicoVinculo || '';
+  if (_diaVisitaTec === null) _diaVisitaTec = new Date().getDay();
+  const meus = vinculo ? clientes.filter(c => c.tecnico === vinculo && c.status !== 'suspenso') : [];
+  const doDia = meus.filter(c => diasVisitaDe(c).includes(_diaVisitaTec)).sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  const hoje = new Date().getDay();
+  const op = ORDEM_DIAS.map(d => `<option value="${d}" ${d === _diaVisitaTec ? 'selected' : ''}>${DIAS_SEMANA_LONGO[d]}${d === hoje ? ' (hoje)' : ''}</option>`).join('');
+  const necsDe = id => necessidades.filter(n => n.clienteId === id && !n.entregue).length;
+  el.innerHTML = `<div class="visitas-card">
+    <div class="visitas-topo"><span class="visitas-titulo">📍 Minhas visitas</span>
+      <select class="form-input" style="width:auto;padding:6px 10px;font-size:0.82rem;" onchange="_diaVisitaTec=Number(this.value);renderVisitasDoDia()">${op}</select></div>
+    ${doDia.length ? doDia.map(c => `<div class="visita-item">
+        <div style="min-width:0;"><div style="font-weight:700;font-size:0.9rem;">${c.nome}</div><div style="font-size:0.75rem;color:var(--muted);">${c.endereco || '—'}${necsDe(c.id) ? ` · 🧴 ${necsDe(c.id)} necessidade(s) em aberto` : ''}</div></div>
+        <button class="btn btn-primary btn-sm" style="white-space:nowrap;" onclick="abrirModalNecessidade(${c.id})">➕ Necessidade</button>
+      </div>`).join('')
+      : `<div style="font-size:0.82rem;color:var(--muted);padding:6px 0;">Nenhuma visita marcada para ${DIAS_SEMANA_LONGO[_diaVisitaTec].toLowerCase()}.${meus.some(c => diasVisitaDe(c).length) ? '' : ' Os dias de visita são definidos no cadastro de cada cliente.'}</div>`}
+  </div>`;
+}
 function renderNecessidades() {
+  renderVisitasDoDia();
   const busca=(document.getElementById('searchNec')?.value||'').toLowerCase();
   const isTecnico = usuarioLogado?.perfil === 'tecnico';
   const vinculo = usuarioLogado?.tecnicoVinculo || '';
