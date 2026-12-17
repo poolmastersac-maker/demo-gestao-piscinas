@@ -999,6 +999,7 @@ img,canvas,svg{max-width:100%;}
       </select>
     </div>
     <button class="btn btn-green btn-sm" id="btnEnviarTodosWpp" onclick="enviarTodosPedidos()">📲 Enviar Todos por WhatsApp</button>
+    <button class="btn btn-primary btn-sm" id="btnPdfAprovados" onclick="exportarPdfAprovados()" title="PDF dos pedidos aprovados ainda não entregues (segue os filtros de técnico e dia de visita)">📄 PDF Aprovados</button>
     <button class="btn btn-sm" style="background:var(--surface2);border:1px solid var(--border);color:var(--accent2);" onclick="atualizarPedidosFirebase()" title="Buscar pedidos atualizados">🔄 Atualizar</button>
   </div>
   <div id="pedidosBody">
@@ -1732,7 +1733,7 @@ João Silva | 300" style="resize:vertical;font-family:monospace;font-size:0.82re
 <script>
 // ===== VERSÃO DE DEMONSTRAÇÃO: dados fictícios =====
 // Gerados na primeira abertura (relativos à data de hoje) e guardados só neste navegador.
-const DEMO_VERSAO_DADOS = '3';
+const DEMO_VERSAO_DADOS = '4';
 function EMPRESA() { try { return localStorage.getItem('demodp_empresa_nome') || 'Nome da Empresa'; } catch(e) { return 'Nome da Empresa'; } }
 function ASSINATURA() { try { return localStorage.getItem('demodp_empresa_assinatura') || 'Seu Nome'; } catch(e) { return 'Seu Nome'; } }
 (function semearDemo() {
@@ -1796,7 +1797,7 @@ function ASSINATURA() { try { return localStorage.getItem('demodp_empresa_assina
   const item = (pid, qtd, c, extra) => ({ produtoId: pid, produto: P(pid).nome, qtd, valorUnit: P(pid).valor, cliente: c.nome, clienteId: c.id, obs: '', ...(extra || {}) });
   const C = i => clientes[i];
   const pedidos = [
-    { id: baseId + 501, data: diasAtras(6), status: 'enviado', consolidado: true, dataConsolidado: diasAtras(6, 18), tecnico: 'Carlos', clienteId: C(0).id, itens: [item(9101, 1, C(0)), item(9103, 2, C(0))], entregue: false, pago: false },
+    { id: baseId + 501, data: diasAtras(6), status: 'enviado', consolidado: true, dataConsolidado: diasAtras(6, 18), tecnico: 'Carlos', clienteId: C(0).id, itens: [item(9101, 1, C(0)), item(9103, 2, C(0))], entregue: false, pago: false, aprovado: true, dataAprovacao: diasAtras(5) },
     { id: baseId + 502, data: diasAtras(4), status: 'pendente', consolidado: true, dataConsolidado: diasAtras(4, 18), tecnico: 'Rafael', clienteId: C(5).id, itens: [item(9104, 2, C(5)), item(9102, 1, C(5))], entregue: false, pago: false, aprovado: true, dataAprovacao: diasAtras(3) },
     { id: baseId + 503, data: diasAtras(3), status: 'pendente', consolidado: true, dataConsolidado: diasAtras(3, 18), tecnico: 'Carlos', clienteId: C(10).id, itens: [item(9101, 3, C(10)), item(9106, 4, C(10)), item(9107, 2, C(10))], entregue: true, pago: false },
     { id: baseId + 504, data: diasAtras(1), status: 'pendente', consolidado: false, tecnico: 'Rafael', clienteId: C(11).id, itens: [item(9105, 1, C(11))], entregue: false, pago: false },
@@ -1860,6 +1861,7 @@ document.addEventListener('DOMContentLoaded', aplicarMarcaDemo);
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const _versao = '3.0';
 
+// Lista de clientes vem só do Firebase (a lista antiga embutida no código foi removida por privacidade)
 let _default = [];
 
 const PRODUTOS_DEFAULT = [
@@ -5011,6 +5013,8 @@ function trocarSubTabPedidos(aba) {
   // mostrar/ocultar botão enviar todos só no consolidado
   const btnWpp = document.getElementById('btnEnviarTodosWpp');
   if (btnWpp) btnWpp.style.display = aba === 'todos' ? '' : 'none';
+  const btnPdfAprov = document.getElementById('btnPdfAprovados');
+  if (btnPdfAprov) btnPdfAprov.style.display = aba === 'todos' ? '' : 'none';
   // filtro de técnico não aparece na aba vendas (tem filtros próprios)
   const filtroTec = document.getElementById('filtroPedidoTecnico');
   if (filtroTec && (aba === 'vendas' || aba === 'relatorios')) filtroTec.style.display = 'none';
@@ -5977,6 +5981,72 @@ async function confirmarExclusaoPedido() {
 // NECESSIDADES
 // Roteiro do técnico: clientes dele com visita no dia escolhido (padrão: hoje)
 let _diaVisitaTec = null;
+// PDF de separação: pedidos do Consolidado APROVADOS e ainda NÃO entregues,
+// seguindo os filtros da tela (técnico e dia de visita), com resumo por produto no fim.
+function exportarPdfAprovados() {
+  if (typeof jspdf === 'undefined') { showToast('⚠ Aguarde as bibliotecas carregarem', 'error'); return; }
+  preencherPrecosFaltantes();
+  const fTec = document.getElementById('filtroPedidoTecnico')?.value || '';
+  const fDia = document.getElementById('filtroPedidoDiaVisita')?.value ?? '';
+  const lista = pedidos.filter(ped => {
+    if (!ped.consolidado || !ped.aprovado || ped.entregue) return false;
+    if (fTec && ped.tecnico !== fTec) return false;
+    if (fDia !== '') { const dias = diasVisitaDe(clienteDoPedido(ped)); if (fDia === 'sem' ? dias.length : !dias.includes(Number(fDia))) return false; }
+    return true;
+  });
+  const nomeCli = ped => clienteDoPedido(ped)?.nome || (ped.itens || []).find(i => i.cliente && i.cliente !== '—')?.cliente || '—';
+  lista.sort((a, b) => nomeCli(a).localeCompare(nomeCli(b), 'pt-BR'));
+  if (!lista.length) { showToast('Nenhum pedido aprovado e ainda não entregue' + (fTec || fDia !== '' ? ' com esses filtros' : ''), 'info'); return; }
+  const brl = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
+  const filtroTxt = [fDia === 'sem' ? 'Clientes sem dia de visita' : (fDia !== '' ? 'Visita: ' + DIAS_SEMANA_LONGO[Number(fDia)] : ''), fTec ? 'Técnico: ' + fTec : ''].filter(Boolean).join(' · ') || 'Todos os dias e técnicos';
+  const { jsPDF } = jspdf; const doc = new jsPDF();
+  doc.setFontSize(15); doc.text(EMPRESA() + ' — Pedidos aprovados para separar', 14, 18);
+  doc.setFontSize(9.5); doc.setTextColor(100);
+  doc.text(`${filtroTxt}  ·  ${lista.length} pedido(s)  ·  Gerado em ${new Date().toLocaleDateString('pt-BR')} ${new Date().toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'})}`, 14, 25);
+  doc.setTextColor(0);
+  let y = 32, totalGeral = 0;
+  const resumo = new Map();
+  lista.forEach(ped => {
+    const c = clienteDoPedido(ped);
+    const itens = (ped.itens || []).filter(i => i.produto && i.produto !== '—');
+    const total = itens.reduce((t, i) => t + Number(i.valorUnit || 0) * Number(i.qtd || 0), 0);
+    totalGeral += total;
+    itens.forEach(i => {
+      const k = i.produtoId ? 'id:' + i.produtoId : 'n:' + i.produto.trim().toLowerCase();
+      if (!resumo.has(k)) resumo.set(k, { produto: i.produto.trim(), qtd: 0, clientes: new Set() });
+      const r = resumo.get(k); r.qtd += Number(i.qtd || 0); r.clientes.add(nomeCli(ped));
+    });
+    if (y > 250) { doc.addPage(); y = 18; }
+    doc.setFontSize(11.5); doc.setFont(undefined, 'bold'); doc.text(nomeCli(ped), 14, y);
+    doc.setFont(undefined, 'normal'); doc.setFontSize(8.5); doc.setTextColor(90);
+    const visita = textoDiasVisita(c);
+    const aprov = ped.dataAprovacao ? new Date(ped.dataAprovacao).toLocaleDateString('pt-BR') : '—';
+    doc.text(`Pedido #${String(ped.id).slice(-6)}  ·  Técnico: ${ped.tecnico || '—'}  ·  ${c?.endereco || '—'}${visita ? '  ·  Visita: ' + visita : ''}  ·  Aprovado em ${aprov}${ped.pago ? '  ·  JÁ PAGO' : ''}`, 14, y + 5);
+    doc.setTextColor(0);
+    doc.autoTable({ startY: y + 8, margin: { left: 14, right: 14 },
+      head: [['Produto', 'Qtd', 'Valor unit.', 'Subtotal']],
+      body: itens.map(i => [i.produto + (i.obs ? '  (' + i.obs + ')' : ''), i.qtd, Number(i.valorUnit) > 0 ? brl(i.valorUnit) : 'sem preço', Number(i.valorUnit) > 0 ? brl(i.valorUnit * i.qtd) : '—']),
+      foot: [[{ content: 'Total do pedido', colSpan: 3 }, brl(total)]], showFoot: 'lastPage',
+      styles: { fontSize: 9, cellPadding: 1.8 }, headStyles: { fillColor: [33, 150, 243] }, footStyles: { fillColor: [235, 242, 250], textColor: 20 },
+      columnStyles: { 1: { halign: 'center', cellWidth: 16 }, 2: { halign: 'right', cellWidth: 28 }, 3: { halign: 'right', cellWidth: 28 } },
+      didParseCell: d => { if (d.section !== 'body') d.cell.styles.halign = d.column.index === 1 ? 'center' : d.column.index >= 2 ? 'right' : 'left'; } });
+    y = doc.lastAutoTable.finalY + 9;
+  });
+  if (y > 230) { doc.addPage(); y = 18; }
+  doc.setFontSize(12.5); doc.setFont(undefined, 'bold'); doc.text('Resumo de separação', 14, y); doc.setFont(undefined, 'normal');
+  const linhas = [...resumo.values()].sort((a, b) => a.produto.localeCompare(b.produto, 'pt-BR'));
+  doc.autoTable({ startY: y + 4, margin: { left: 14, right: 14 },
+    head: [['Produto', 'Qtd total', 'Nº de clientes']],
+    body: linhas.map(l => [l.produto, l.qtd, l.clientes.size]),
+    foot: [['TOTAL', linhas.reduce((t, l) => t + l.qtd, 0) + ' un', `${lista.length} pedido(s) · ${brl(totalGeral)}`]], showFoot: 'lastPage',
+    styles: { fontSize: 9.5, cellPadding: 2 }, headStyles: { fillColor: [5, 150, 105] }, footStyles: { fillColor: [230, 245, 238], textColor: 20 },
+    columnStyles: { 1: { halign: 'center', cellWidth: 26 }, 2: { halign: 'center', cellWidth: 50 } },
+    didParseCell: d => { if (d.section !== 'body' && d.column.index >= 1) d.cell.styles.halign = 'center'; } });
+  const sufixo = fDia === 'sem' ? '_sem_dia' : (fDia !== '' ? '_' + DIAS_SEMANA_LONGO[Number(fDia)].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') : '');
+  doc.save(`pedidos_aprovados_${isoLocal(new Date())}${sufixo}.pdf`);
+  showToast(`✓ PDF gerado: ${lista.length} pedido(s) aprovado(s)`, 'success');
+}
+
 function clienteDoPedido(ped) {
   if (!ped) return null;
   if (ped.clienteId) { const c = clientes.find(x => x.id === Number(ped.clienteId)); if (c) return c; }
